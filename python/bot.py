@@ -181,7 +181,12 @@ def place(state: dict, symbol: str, side: str, qty: float | None, notional: floa
         order["notional"] = f"{notional:.2f}"
         size = f"${notional:,.0f}"
     else:
-        order["qty"] = f"{qty:.6f}".rstrip("0").rstrip(".")
+        # Massive FX pairs take whole-unit quantities (qty_increment 1);
+        # a fractional qty is refused, so floor before sending.
+        whole = math.floor(qty) if symbol.endswith(".MASSIVE_FX") else qty
+        if whole <= 0:
+            return False
+        order["qty"] = f"{whole:.6f}".rstrip("0").rstrip(".")
         size = f"qty {order['qty']}"
     if DRY_RUN:
         log(f"DRY {side} {size} {symbol} id={cid} ({why})")
